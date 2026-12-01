@@ -15,7 +15,7 @@ Requires Chrome 124+ for the policy and Chrome 128+ for the permission check bel
 
 ## Enable the policy
 
-Replace `https://dashboard.example.com` with your site's origi
+Replace `https://dashboard.example.com` with your site's origin
 
 ### Windows
 
