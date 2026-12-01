@@ -1,0 +1,92 @@
+---
+title: Chrome Automatic Fullscreen
+description: How to enable fullscreen without a user gesture in Chrome
+publishedAt: "2026-12-01T00:00:00+01:00"
+updatedAt: "2026-12-01T00:00:00+01:00"
+tags:
+  - javascript
+  - chrome
+  - fullscreen
+---
+
+Use the `AutomaticFullscreenAllowedForUrls` policy to allow a site to enter fullscreen without a button click.
+
+Requires Chrome 124+ for the policy and Chrome 128+ for the permission check below.
+
+## Enable the policy
+
+Replace `https://dashboard.example.com` with your site's origi
+
+### Windows
+
+Import this registry file for the current user. For all users, an administrator can use `HKEY_LOCAL_MACHINE` instead.
+
+```text
+Windows Registry Editor Version 5.00
+
+[HKEY_CURRENT_USER\Software\Policies\Google\Chrome\AutomaticFullscreenAllowedForUrls]
+"1"="https://dashboard.example.com"
+```
+
+Add more origins as numbered string values (`2`, `3`, etc.). Use an unused number when adding to an existing list.
+
+### Linux
+
+Create `/etc/opt/chrome/policies/managed/automatic-fullscreen.json` with administrator permissions:
+
+```json
+{
+  "AutomaticFullscreenAllowedForUrls": ["https://dashboard.example.com"]
+}
+```
+
+Chromium packages may use a different policy directory.
+
+### macOS
+
+Set `AutomaticFullscreenAllowedForUrls` to an array of allowed origins in the `com.google.Chrome` managed preferences domain using a configuration profile.
+
+## Verify the policy
+
+1. Open `chrome://policy` in the Chrome profile that will run the app.
+2. Select **Reload policies**.
+3. Check that `AutomaticFullscreenAllowedForUrls` contains your origin without errors.
+4. Reload your site.
+
+## Usage
+
+Check the permission before requesting fullscreen. Run this in the browser on an allowed origin.
+
+```js
+async function enterAutomaticFullscreen() {
+  if (!document.fullscreenEnabled) return;
+
+  try {
+    const permission = await navigator.permissions.query({
+      name: "fullscreen",
+      allowWithoutGesture: true,
+    });
+
+    if (permission.state === "granted") {
+      await document.documentElement.requestFullscreen();
+    } else {
+      console.log("Automatic fullscreen is not allowed.");
+    }
+  } catch (error) {
+    console.error("Automatic fullscreen is unavailable:", error);
+  }
+}
+
+enterAutomaticFullscreen();
+```
+
+The query only checks permission; it does not show a prompt. Unsupported browsers can throw, which is why the check uses `try`/`catch`.
+
+Without permission, call `requestFullscreen()` directly from a click handler instead. Users can still exit fullscreen with Escape.
+
+## References
+
+- [Chrome enterprise policy: AutomaticFullscreenAllowedForUrls](https://chromeenterprise.google/policies/?policy=AutomaticFullscreenAllowedForUrls)
+- [Chrome policy URL patterns](https://chromeenterprise.google/policies/url-patterns)
+- [Using the Fullscreen API without gestures](https://chromeos.dev/en/posts/using-the-fullscreen-api-without-gestures#gesture-free-fullscreen-with-a-new-permission)
+- [MDN: Element.requestFullscreen()](https://developer.mozilla.org/en-US/docs/Web/API/Element/requestFullscreen)
