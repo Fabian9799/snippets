@@ -10,7 +10,7 @@ tags:
 
 ## What?
 
-A simple state implementation using the broadcast channel api to sync state between tabs.
+A simple state implementation using the {% tooltip text="A browser API that lets tabs, windows and iframes of the same site send messages to each other." %}broadcast channel api{% /tooltip %} to sync state between tabs.
 
 ## State
 

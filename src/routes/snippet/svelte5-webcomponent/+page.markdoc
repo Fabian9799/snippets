@@ -93,7 +93,7 @@ export { default as Component } from './Component.wc.svelte';
 pnpm build:webcomponents
 ```
 
-Web components will be built to `dist-webcomponents`.
+{% tooltip text="Custom HTML elements that work in any framework, or without one." %}Web components{% /tooltip %} will be built to `dist-webcomponents`.
 
 ## Use the web component
 

@@ -18,7 +18,7 @@ You probably shouldn't use this if you don't want to go insane.
 
 The most cursed way of creating a REST API with SvelteKit, ORPC, OpenAPI, and Hono.
 
-Creates a sveltekit endpoint that has a hono instance that uses ORPS's OpenAPI reference plugin.
+Creates a sveltekit endpoint that has a {% tooltip text="A small web framework for building APIs that runs on many JavaScript runtimes." %}hono{% /tooltip %} instance that uses ORPS's OpenAPI reference plugin.
 
 Gives you the following:
 - / => sveltekit

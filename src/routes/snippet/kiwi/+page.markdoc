@@ -50,7 +50,7 @@ console.log("Decoded:", decodedData) // Decoded: { name: "Fabian" }
 ```
 
 ## Using schema
-If the schema message (`message Test`) is called `Test`, your encode and decode functions will be called `encodeTest` and `decodeTest`.
+If the {% tooltip text="A description of the fields in your data and their types. Kiwi uses it to generate the encode and decode functions." %}schema{% /tooltip %} message (`message Test`) is called `Test`, your encode and decode functions will be called `encodeTest` and `decodeTest`.
 
 ## Typescript
 for typescript check out [This page](https://github.com/evanw/kiwi/blob/master/examples/js.md#typescript)

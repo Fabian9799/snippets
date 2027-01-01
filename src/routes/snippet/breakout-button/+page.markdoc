@@ -9,7 +9,7 @@ tags:
   - tailwind
 ---
 
-A basic example of how to make an entire card clickable while keeping a second link (like a tag or a "View" button) working on its own. Nested `<a>` elements are invalid HTML, so the title link stretches a pseudo-element over the card instead.
+A basic example of how to make an entire card clickable while keeping a second link (like a tag or a "View" button) working on its own. Nested `<a>` elements are invalid HTML, so the title link stretches a {% tooltip text="An extra element created with CSS, such as ::before or ::after. It doesn't exist in the HTML." %}pseudo-element{% /tooltip %} over the card instead.
 
 ## Basic usage
 

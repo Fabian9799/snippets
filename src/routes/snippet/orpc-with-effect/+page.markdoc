@@ -43,7 +43,7 @@ export async function runEffect<T>(effect: Effect.Effect<T, never>): Promise<T> 
 
 ## Create Effect Service
 
-Define a service with `Context.Tag`, then provide a live implementation with `Layer`.
+Define a service with `Context.Tag`, then provide a {% tooltip text="The real version of a service that your app runs with. In tests you can swap it for a fake one." %}live implementation{% /tooltip %} with `Layer`.
 
 {% filename name="service/pokeapi.ts" %}
 
@@ -108,7 +108,7 @@ export const PokeApiLive = Layer.succeed(PokeApi, {
 
 ## Create oRPC procedure
 
-Provide the layer with `Effect.provide`, then access the service via `yield* PokeApi`.
+Provide the {% tooltip text="Describes how to build a service, including the other services it depends on." %}layer{% /tooltip %} with `Effect.provide`, then access the service via `yield* PokeApi`.
 
 {% filename name="router.ts" %}
 

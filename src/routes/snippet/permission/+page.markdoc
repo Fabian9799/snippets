@@ -9,7 +9,7 @@ tags:
     - authentication
 ---
 
-Basic permissions example with bitwise
+Basic permissions example with {% tooltip text="Bitwise operators work on the individual bits of a number. Each bit stands for one permission, so a single number can store all of them." %}bitwise{% /tooltip %}
 
 ## Class
 

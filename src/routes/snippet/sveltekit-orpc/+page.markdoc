@@ -28,7 +28,7 @@ pnpm add @orpc/client @orpc/server zod -D
 
 ## Create a base for your router
 
-Creates a base for your router. This will be used for all procedures so that they have access to the entire SvelteKit event in the context.
+Creates a base for your router. This will be used for all {% tooltip text="A procedure is a server function that clients can call like a local one. It can validate its input and output and use middleware." %}procedures{% /tooltip %} so that they have access to the entire SvelteKit event in the context.
 Because the event is read with `getRequestEvent()`, you don't need to pass it manually to `createRouterClient`, `RPCHandler`, or `OpenAPIHandler`.
 
 {% filename name="src/lib/server/orpc/base.ts" %}
@@ -293,7 +293,7 @@ oRPC does not deduplicate middleware. If you add the same middleware to a router
 
 ## Error formatting
 
-You can use interceptors to [customize your error responses](https://orpc.dev/docs/recipes/validation-customization).
+You can use {% tooltip text="Functions that wrap a call, so you can react to its result or errors." %}interceptors{% /tooltip %} to [customize your error responses](https://orpc.dev/docs/recipes/validation-customization).
 
 Here is a basic example that simplifies the zod error into a more readable format and hides the details of unexpected errors.
 
@@ -394,7 +394,7 @@ const handler = new RPCHandler(router, {
 
 ## OpenAPI
 
-oRPC also has the option to expose your router as an OpenAPI spec. This can be useful for generating client libraries or for documentation.
+oRPC also has the option to expose your router as an {% tooltip text="A file in a standard format that describes the endpoints of an HTTP API, including their inputs and outputs." %}OpenAPI spec{% /tooltip %}. This can be useful for generating client libraries or for documentation.
 
 ### Install dependencies
 

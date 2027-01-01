@@ -35,7 +35,7 @@ How to fix the following drizzle error:
 `[⣷] applying migrations...TypeError: this.client.migrate is not a function`
 
 
-move your migration command from `drizzle-kit migrate` to `tsx migrate.ts` with the content similar to this:
+move your {% tooltip text="A script that changes the structure of your database, for example by adding a table or column." %}migration{% /tooltip %} command from `drizzle-kit migrate` to `tsx migrate.ts` with the content similar to this:
 
 {% filename name="migrate.ts" %}
 

@@ -214,4 +214,4 @@ If you face any issues with timeouts read this:
 
 [Are Server-sent events SSE supported, or will they trigger HTTP 524 timeouts?](https://community.cloudflare.com/t/are-server-sent-events-sse-supported-or-will-they-trigger-http-524-timeouts/499621/5)
 
-You can send `:ping\n\n` if you need to send a ping/heartbeat every couple of seconds
+You can send `:ping\n\n` if you need to send a ping/{% tooltip text="A small message sent regularly so that the connection isn't closed for being inactive." %}heartbeat{% /tooltip %} every couple of seconds

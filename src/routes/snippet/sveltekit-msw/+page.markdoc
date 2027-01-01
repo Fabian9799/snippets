@@ -28,7 +28,7 @@ pnpm add msw -D
 
 ### Generate the service worker
 
-MSW needs a service worker file served from your app's static directory. Generate it with:
+MSW needs a {% tooltip text="A script that the browser runs in the background, separate from the page. It can intercept network requests." %}service worker{% /tooltip %} file served from your app's static directory. Generate it with:
 
 ```bash
 pnpx msw init static --save
@@ -52,7 +52,7 @@ This creates `static/mockServiceWorker.js` and adds an `msw` field to `package.j
 
 Do not edit `mockServiceWorker.js` manually. Re-run `msw init` when you upgrade MSW.
 
-If you use pnpm, allow MSW to run its postinstall script:
+If you use pnpm, allow MSW to run its {% tooltip text="A script that a package runs automatically after it is installed. pnpm blocks these unless you allow them." %}postinstall script{% /tooltip %}:
 
 {% filename name="pnpm-workspace.yaml" %}
 

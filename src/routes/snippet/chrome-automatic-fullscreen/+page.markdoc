@@ -15,7 +15,7 @@ Requires Chrome 124+ for the policy and Chrome 128+ for the permission check bel
 
 ## Enable the policy
 
-Replace `https://dashboard.example.com` with your site's origin
+Replace `https://dashboard.example.com` with your site's {% tooltip text="The protocol, domain and port of a URL, without the path." %}origin{% /tooltip %}
 
 ### Windows
 

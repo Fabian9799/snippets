@@ -83,7 +83,7 @@ To log in use the following code on any page:
 
 ## Auth callback route
 
-(thats the url you put as the redirect url in the discord dashboard)
+(thats the url you put as the {% tooltip text="The page Discord sends users back to after they log in. It includes a code that your server exchanges for an access token." %}redirect url{% /tooltip %} in the discord dashboard)
 
 {% filename name="src/routes/auth/callback/+server.ts" %}
 

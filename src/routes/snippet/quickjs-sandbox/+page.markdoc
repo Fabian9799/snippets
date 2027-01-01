@@ -12,7 +12,7 @@ tags:
 
 ## What is this?
 
-[QuickJS](https://sebastianwessel.github.io/quickjs/) allows you to run JavaScript code in a sandbox in the browser (or on the server). It also allows you to define custom environment variables for the sandbox, limit memory, modify fetch requests, and [much more](https://sebastianwessel.github.io/quickjs/docs/runtime-options.html).
+[QuickJS](https://sebastianwessel.github.io/quickjs/) allows you to run JavaScript code in a {% tooltip text="An isolated environment where code can only access what you explicitly allow." %}sandbox{% /tooltip %} in the browser (or on the server). It also allows you to define custom environment variables for the sandbox, limit memory, modify fetch requests, and [much more](https://sebastianwessel.github.io/quickjs/docs/runtime-options.html).
 
 ## Install packages
 
@@ -22,7 +22,7 @@ pnpm i @sebastianwessel/quickjs vite-plugin-node-polyfills
 
 ## Change vite config
 
-Modify vite config to include node polyfills
+Modify vite config to include node {% tooltip text="Code that adds features an environment is missing. Here it provides Node.js modules in the browser." %}polyfills{% /tooltip %}
 
 {% filename name="vite.config.ts" %}
 

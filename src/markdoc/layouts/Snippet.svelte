@@ -18,7 +18,6 @@
     title: string;
     tags?: string[];
     description: string;
-    publishedAt: string;
     updatedAt: string;
     children?: Snippet;
   }
@@ -27,7 +26,6 @@
     title,
     tags = [],
     description,
-    publishedAt,
     updatedAt,
     children,
   }: Props = $props();

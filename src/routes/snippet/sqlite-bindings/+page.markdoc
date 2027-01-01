@@ -12,7 +12,7 @@ How to hopefully fix the SQLite `Could not locate the bindings file` error.
 
 ## To check
 - make sure python is installed
-- make sure node-gyp is installed globally (`pnpm install -g node-gyp`)
+- make sure {% tooltip text="A tool that compiles native Node.js addons written in C or C++. It needs Python to run." %}node-gyp{% /tooltip %} is installed globally (`pnpm install -g node-gyp`)
 
 ## Fixes
 

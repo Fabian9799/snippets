@@ -55,7 +55,7 @@ const defect = Effect.die(new Error("Unexpected!"));
 // Effect<never, never, never>
 ```
 
-Ordinary error handling (`catch`, `catchTag`) lets defects pass straight through. You need `Effect.catchDefect` to reach them.
+Ordinary error handling (`catch`, `catchTag`) lets {% tooltip text="Effect's name for unexpected errors, such as bugs. They are not part of the effect's type." %}defects{% /tooltip %} pass straight through. You need `Effect.catchDefect` to reach them.
 
 ### Running an effect
 
@@ -79,7 +79,7 @@ result; // => 1
 
 ### Defining a service
 
-Define a service with `Context.Service`, then provide a live implementation with `Layer`.
+Define a service with `Context.Service`, then provide a {% tooltip text="The real version of a service that your app runs with. In tests you can swap it for a fake one." %}live implementation{% /tooltip %} with `Layer`.
 
 ```ts
 import { Context, Data, Effect, Layer } from "effect";

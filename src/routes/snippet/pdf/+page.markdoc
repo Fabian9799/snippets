@@ -75,7 +75,7 @@ export async function GET() {
 
 ## Option 3: Using a headless browser
 
-You can use a headless browser like [Playwright](https://playwright.dev/) to generate a pdf file.
+You can use a {% tooltip text="A browser that runs without a visible window and is controlled by code." %}headless browser{% /tooltip %} like [Playwright](https://playwright.dev/) to generate a pdf file.
 
 Here is a basic example of using it with a sveltekit `+server.ts` endpoint:
 
@@ -101,7 +101,7 @@ export async function GET() {
 
 ## Option 4: Using Takumi PDF
 
-[takumi-pdf](https://takumi.kane.tw/docs/pdf) renders HTML to a paged, selectable-text PDF via WebAssembly — no Chromium required.
+[takumi-pdf](https://takumi.kane.tw/docs/pdf) renders HTML to a paged, selectable-text PDF via {% tooltip text="A compact binary format that lets code written in languages like Rust or C++ run in JavaScript environments." %}WebAssembly{% /tooltip %} — no Chromium required.
 
 Install with `pnpm install takumi-pdf takumi-js`, then use it in a SvelteKit `+server.ts` endpoint:
 
