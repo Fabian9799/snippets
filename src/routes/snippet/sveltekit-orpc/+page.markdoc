@@ -2,12 +2,11 @@
 title: How to use oRPC with SvelteKit
 description: A basic oRPC example with sveltekit
 publishedAt: "2026-05-26T00:00:00+02:00"
-updatedAt: "2026-05-26T00:00:00+02:00"
+updatedAt: "2027-01-01T00:00:00+01:00"
 tags:
   - sveltekit
   - orpc
   - zod
-  - tanstack
   - openapi
 ---
 
@@ -15,7 +14,9 @@ tags:
 
 > Easy to build APIs that are end-to-end type-safe and adhere to OpenAPI standards
 
-[Website](https://orpc.unnoq.com/)
+[Website](https://orpc.dev/)
+
+This guide uses oRPC v2 and SvelteKit 3. If you are coming from oRPC v1, take a look at the [migration guide](https://orpc.dev/docs/migrations/from-v1).
 
 ## Setup
 
@@ -39,26 +40,37 @@ import type { RequestEvent } from "@sveltejs/kit";
 
 export type BaseContext = { event: RequestEvent };
 
-export const orpc = os.errors({
-  NOT_AUTHORIZED: {
+const orpc = os.errors({
+  UNAUTHORIZED: {
     message: "Not authorized",
   },
-  // Define your custom errors here
+  // Define your custom errors here, and their HTTP status in errorStatuses.ts
 });
 
 const requestEvent = orpc.middleware(async ({ next }) => {
-  const event = getRequestEvent();
-
-  const baseContext: BaseContext = {
-    event,
-  };
-
-  return await next({
-    context: baseContext,
-  });
+  const context: BaseContext = { event: getRequestEvent() };
+  return next({ context });
 });
 
 export const base = orpc.use(requestEvent);
+```
+
+{% /filename %}
+
+### Define error statuses
+
+Errors only have a code, the HTTP status is configured separately. oRPC already knows the status of [common codes](https://orpc.dev/docs/openapi/handler#custom-error-response) like `UNAUTHORIZED` or `NOT_FOUND`. Custom codes that are missing here are sent as `400`.
+
+{% filename name="src/lib/server/orpc/errorStatuses.ts" %}
+
+```ts
+import { COMMON_ERROR_STATUSES } from "@orpc/server";
+
+export const errorStatuses: Record<string, number> = {
+  ...COMMON_ERROR_STATUSES,
+  // Define the status of your custom errors here
+  // MY_CUSTOM_ERROR: 418,
+};
 ```
 
 {% /filename %}
@@ -68,10 +80,10 @@ export const base = orpc.use(requestEvent);
 {% filename name="src/lib/server/orpc/router.ts" %}
 
 ```ts
-import { base } from "./base";
+import { base } from "./base.ts";
 
 export const router = {
-  hello: base.handler(async () => {
+  hello: base.handler(() => {
     return "Hello World";
   }),
 };
@@ -86,7 +98,7 @@ export const router = {
 {% filename name="src/app.d.ts" %}
 
 ```ts
-import type { router } from "$lib/server/orpc/router";
+import type { router } from "#lib/server/orpc/router.ts";
 import type { RouterClient } from "@orpc/server";
 
 declare global {
@@ -107,25 +119,24 @@ export {};
 {% filename name="src/hooks.server.ts" %}
 
 ```ts
-import { router } from "$lib/server/orpc/router";
+import { errorStatuses } from "#lib/server/orpc/errorStatuses.ts";
+import { router } from "#lib/server/orpc/router.ts";
 import { ORPCError } from "@orpc/client";
 import { createRouterClient } from "@orpc/server";
-import type { Handle, HandleServerError } from "@sveltejs/kit";
+import type { Handle, HandleServerError } from "@sveltejs/kit/hooks";
 
 export const handle: Handle = async ({ event, resolve }) => {
   event.locals.orpc = createRouterClient(router);
 
-  const response = await resolve(event);
-  return response;
+  return resolve(event);
 };
 
 export const handleError: HandleServerError = ({ error, kind }) => {
-  if (kind === "app" || kind === "framework" || kind === "validation")
-    return error;
+  if (kind !== "unknown") return error;
 
   if (error instanceof ORPCError) {
     return {
-      status: error.status,
+      status: errorStatuses[String(error.code)] ?? 400,
       message: error.message,
     };
   }
@@ -142,7 +153,9 @@ export const handleError: HandleServerError = ({ error, kind }) => {
 {% filename name="src/routes/+page.server.ts" %}
 
 ```ts
-export const load = async ({ locals }) => {
+import type { PageServerLoad } from "./$types";
+
+export const load: PageServerLoad = async ({ locals }) => {
   const hello = await locals.orpc.hello();
 
   return {
@@ -160,14 +173,17 @@ export const load = async ({ locals }) => {
 {% filename name="src/routes/rpc/[...rest]/+server.ts" %}
 
 ```ts
-import type { RequestHandler } from "./$types";
+import { errorStatuses } from "#lib/server/orpc/errorStatuses.ts";
+import { router } from "#lib/server/orpc/router.ts";
 import { RPCHandler } from "@orpc/server/fetch";
-import { router } from "$lib/server/orpc/router";
+import type { RequestHandler } from "./$types";
 
-const handler = new RPCHandler(router);
+const handler = new RPCHandler(router, {
+  errorStatuses,
+});
 
-const handle: RequestHandler = async (event) => {
-  const { response } = await handler.handle(event.request, {
+const handle: RequestHandler = async ({ request }) => {
+  const { response } = await handler.handle(request, {
     prefix: "/rpc",
   });
 
@@ -188,21 +204,22 @@ export const DELETE = handle;
 {% filename name="src/lib/orpc/client.ts" %}
 
 ```ts
-import type { RouterClient } from "@orpc/server";
+import type { router } from "#lib/server/orpc/router.ts";
+import { browser } from "$app/env";
 import { createORPCClient } from "@orpc/client";
 import { RPCLink } from "@orpc/client/fetch";
-import type { router } from "$lib/server/orpc/router";
-import { browser } from "$app/environment";
+import type { RouterClient } from "@orpc/server";
 
 const link = new RPCLink({
-  url: () => {
+  url: "/rpc",
+  origin: () => {
     if (!browser) {
       throw new Error(
         "RPCLink is not allowed on the server side. Use the optimized server-side client instead.",
       );
     }
 
-    return `${window.location.origin}/rpc`;
+    return window.location.origin;
   },
 });
 
@@ -217,8 +234,7 @@ export const client: RouterClient<typeof router> = createORPCClient(link);
 
 ```svelte
 <script lang="ts">
-	import { browser } from '$app/environment';
-	import { client } from '$lib/orpc/client';
+	import { client } from '#lib/orpc/client.ts';
 </script>
 
 {#await client.hello()}
@@ -226,7 +242,7 @@ export const client: RouterClient<typeof router> = createORPCClient(link);
 {:then value}
 	<p>{value}</p>
 {:catch error}
-	<p>{error}</p>
+	<p>{error.message}</p>
 {/await}
 ```
 
@@ -236,29 +252,21 @@ export const client: RouterClient<typeof router> = createORPCClient(link);
 
 ### Create middleware
 
-This assumes your SvelteKit auth hook sets `event.locals.user`.
+This assumes your SvelteKit auth hook sets `event.locals.user` and that `user` is typed in `App.Locals`.
 
 {% filename name="src/lib/server/orpc/middleware/auth.ts" %}
 
 ```ts
-import { orpc, type BaseContext } from "../base";
+import { base } from "../base.ts";
 
-export const auth = orpc
-  .$context<BaseContext>()
-  .middleware(async ({ context, next, errors }) => {
-    const user = context.event.locals.user;
+export const auth = base.middleware(async ({ context, next, errors }) => {
+  const user = context.event.locals.user;
 
-    if (!user) throw errors.NOT_AUTHORIZED();
+  if (!user) throw errors.UNAUTHORIZED();
 
-    const result = await next({
-      context: {
-        ...context,
-        user,
-      },
-    });
-
-    return result;
-  });
+  // gets merged with the existing context
+  return next({ context: { user } });
+});
 ```
 
 {% /filename %}
@@ -268,11 +276,11 @@ export const auth = orpc
 {% filename name="src/lib/server/orpc/router.ts" %}
 
 ```ts
-import { base } from "./base";
-import { auth } from "./middleware/auth";
+import { base } from "./base.ts";
+import { auth } from "./middleware/auth.ts";
 
 export const router = {
-  hello: base.use(auth).handler(async ({ context }) => {
+  hello: base.use(auth).handler(({ context }) => {
     // now has access to context.user and context.event
     return "Hello World";
   }),
@@ -281,11 +289,13 @@ export const router = {
 
 {% /filename %}
 
-## Error formatting middleware
+oRPC does not deduplicate middleware. If you add the same middleware to a router and to one of its procedures, it runs twice.
 
-Orpc also has some [Built-in Middlewares](https://orpc.unnoq.com/docs/middleware#built-in-middlewares) to simplify writing middlewares to customize your error responses.
+## Error formatting
 
-Here is a basic example that simplifies the zod error into a more readeble format.
+You can use interceptors to [customize your error responses](https://orpc.dev/docs/recipes/validation-customization).
+
+Here is a basic example that simplifies the zod error into a more readable format and hides the details of unexpected errors.
 
 {% filename name="src/lib/server/orpc/interceptors/zodErrorHandler.ts" %}
 
@@ -293,39 +303,32 @@ Here is a basic example that simplifies the zod error into a more readeble forma
 import { ORPCError } from "@orpc/client";
 import { ValidationError } from "@orpc/server";
 
-export const handleZodError = (error: unknown, orpc: unknown) => {
-  // access metadata from the procedure
-  const meta = (orpc as any)?.procedure?.["~orpc"]?.meta;
-
+export const handleZodError = (error: unknown) => {
   // pretty zod errors
   if (
     error instanceof ORPCError &&
     error.code === "BAD_REQUEST" &&
     error.cause instanceof ValidationError
   ) {
-    const issues = error.cause.issues;
-
     throw new ORPCError("INPUT_VALIDATION_FAILED", {
-      status: 422,
-      message: issues
-        .map((i) => {
-          return i.path?.length
-            ? `${i.path.join(".")}: ${i.message}`
-            : i.message;
+      message: error.cause.issues
+        .map((issue) => {
+          const path = issue.path
+            ?.map((segment) =>
+              String(typeof segment === "object" ? segment.key : segment),
+            )
+            .join(".");
+          return path ? `${path}: ${issue.message}` : issue.message;
         })
-
         .join(". "),
       cause: error.cause,
     });
   }
 
-  if (error instanceof ORPCError) {
-    throw error;
-  }
+  if (error instanceof ORPCError) throw error;
 
-  console.log(error);
+  console.error(error);
   throw new ORPCError("INTERNAL_SERVER_ERROR", {
-    status: 500,
     message: "An internal error occurred",
   });
 };
@@ -333,20 +336,49 @@ export const handleZodError = (error: unknown, orpc: unknown) => {
 
 {% /filename %}
 
-To use it, you can add it to your router like this:
+`INPUT_VALIDATION_FAILED` is a custom code, so it needs a status:
+
+{% filename name="src/lib/server/orpc/errorStatuses.ts" %}
+
+```ts
+import { COMMON_ERROR_STATUSES } from "@orpc/server";
+
+export const errorStatuses: Record<string, number> = {
+  ...COMMON_ERROR_STATUSES,
+  INPUT_VALIDATION_FAILED: 422,
+};
+```
+
+{% /filename %}
+
+To use it, add it to your server side client:
 
 {% filename name="src/hooks.server.ts" %}
 
 ```ts
-import { handleZodError } from "$lib/server/orpc/interceptor/zodErrorHandler";
-import { onError } from "@orpc/server";
+import { handleZodError } from "#lib/server/orpc/interceptors/zodErrorHandler.ts";
+import { createRouterClient, onError } from "@orpc/server";
 
 event.locals.orpc = createRouterClient(router, {
   interceptors: [onError(handleZodError)],
 });
 ```
 
-a similar setup works for rpc and openapi clients (needs to be used with clientInterceptors when used inside OpenAPIHandler)
+{% /filename %}
+
+`RPCHandler` and `OpenAPIHandler` need it in `clientInterceptors` instead:
+
+{% filename name="src/routes/rpc/[...rest]/+server.ts" %}
+
+```ts
+import { handleZodError } from "#lib/server/orpc/interceptors/zodErrorHandler.ts";
+import { onError } from "@orpc/server";
+
+const handler = new RPCHandler(router, {
+  errorStatuses,
+  clientInterceptors: [onError(handleZodError)],
+});
+```
 
 {% /filename %}
 
@@ -357,7 +389,7 @@ oRPC also has the option to expose your router as an OpenAPI spec. This can be u
 ### Install dependencies
 
 ```bash
-pnpm i @orpc/openapi @orpc/zod -D
+pnpm add @orpc/openapi @orpc/zod -D
 ```
 
 ### Create OpenAPI endpoint
@@ -365,37 +397,53 @@ pnpm i @orpc/openapi @orpc/zod -D
 {% filename name="src/routes/api/[...rest]/+server.ts" %}
 
 ```ts
+import { errorStatuses } from "#lib/server/orpc/errorStatuses.ts";
+import { handleZodError } from "#lib/server/orpc/interceptors/zodErrorHandler.ts";
+import { router } from "#lib/server/orpc/router.ts";
+import { OpenAPIGenerator } from "@orpc/openapi";
 import { OpenAPIHandler } from "@orpc/openapi/fetch";
-import type { RequestHandler } from "@sveltejs/kit";
-import { ZodToJsonSchemaConverter } from "@orpc/zod/zod4";
-import { OpenAPIReferencePlugin } from "@orpc/openapi/plugins";
-import { router } from "$lib/server/orpc/router";
+import { OpenAPIReferenceHandlerPlugin } from "@orpc/openapi/plugins";
+import { onError } from "@orpc/server";
+import { ZodToJsonSchemaConverter } from "@orpc/zod";
+import type { RequestHandler } from "./$types";
+
+const generator = new OpenAPIGenerator({
+  converters: [new ZodToJsonSchemaConverter()],
+});
 
 const handler = new OpenAPIHandler(router, {
+  errorStatuses,
+  clientInterceptors: [onError(handleZodError)],
+
   // Exclude internal routes from /api/* endpoint (still shows up on the spec page, modify that below)
-  // filter: ({ contract, path }) => !contract['~orpc'].route.tags?.includes('internal'),
+  // import { getOpenAPIMeta } from "@orpc/openapi";
+  // filter: (contract) => !getOpenAPIMeta(contract)?.tags?.includes("internal"),
 
   plugins: [
-    new OpenAPIReferencePlugin({
-      schemaConverters: [new ZodToJsonSchemaConverter()],
-      specGenerateOptions: {
-        info: {
-          title: "API",
-          version: "1.0.0",
-        },
-        security: [{ bearerAuth: [] }],
-        components: {
-          securitySchemes: {
-            bearerAuth: {
-              type: "http",
-              scheme: "bearer",
+    new OpenAPIReferenceHandlerPlugin({
+      spec: () =>
+        generator.generate(router, {
+          errorStatuses,
+          base: {
+            info: {
+              title: "API",
+              version: "1.0.0",
+            },
+            servers: [{ url: "/api" }],
+            security: [{ bearerAuth: [] }],
+            components: {
+              securitySchemes: {
+                bearerAuth: {
+                  type: "http",
+                  scheme: "bearer",
+                },
+              },
             },
           },
-        },
-        // Exclude a procedure from the spec page
-        // exclude: (procedure, path) => !!procedure['~orpc'].route.tags?.includes('internal'),
-      },
-      docsConfig: {
+          // Exclude internal routes from the spec page
+          // filter: (contract) => !getOpenAPIMeta(contract)?.tags?.includes("internal"),
+        }),
+      providerConfig: {
         authentication: {
           securitySchemes: {
             bearerAuth: {
@@ -408,8 +456,8 @@ const handler = new OpenAPIHandler(router, {
   ],
 });
 
-const handle: RequestHandler = async (event) => {
-  const { response } = await handler.handle(event.request, {
+const handle: RequestHandler = async ({ request }) => {
+  const { response } = await handler.handle(request, {
     prefix: "/api",
   });
 
@@ -425,51 +473,37 @@ export const DELETE = handle;
 
 {% /filename %}
 
-Now you can go to `http://localhost:5173/api` to see the OpenAPI spec.
+Now you can go to `http://localhost:5173/api` to see the API reference. The OpenAPI spec itself is available at `/api/spec.json`.
 
-More info on how to use Modify each endpoint can be found [here](https://orpc.unnoq.com/docs/openapi/getting-started).
+### Modify endpoints
 
-## Tanstack Query
+By default every procedure is a `POST` endpoint and its path is based on its position in the router. You can change that with the `openapi` metadata:
 
-### Install dependencies
-
-```bash
-pnpm add @orpc/tanstack-query @tanstack/svelte-query -D
-```
-
-### Create tanstack query client
-
-{% filename name="src/lib/orpc/client.ts" %}
+{% filename name="src/lib/server/orpc/router.ts" %}
 
 ```ts
-import { createTanstackQueryUtils } from '@orpc/tanstack-query'
+import { openapi } from "@orpc/openapi";
+import { z } from "zod";
+import { base } from "./base.ts";
 
-export const client = // Use client from above
-export const tanstackClient = createTanstackQueryUtils(client)
+export const router = {
+  hello: base
+    .meta(openapi({ method: "GET", path: "/hello", summary: "Say hello" }))
+    .input(z.object({ name: z.string().min(1).optional() }).optional())
+    .output(z.string())
+    .handler(({ input }) => {
+      return `Hello ${input?.name ?? "World"}`;
+    }),
+};
 ```
 
 {% /filename %}
 
-### Use the client
-
-{% filename name="src/routes/+page.svelte" %}
-
-```svelte
-<script lang="ts">
-	import { tanstackClient } from '$lib/orpc/client';
-	import { createQuery } from '@tanstack/svelte-query'
-
-	 const query = createQuery(tanstackClient.hello());
-</script>
-
-<pre>{JSON.stringify($query.data, null, 2)}</pre>
-```
-
-{% /filename %}
+More info on how to modify each endpoint can be found [here](https://orpc.dev/docs/openapi/routing).
 
 ## Permission middleware
 
-If you want to add a middleware for permissions [Permix](https://permix.letstri.dev/docs/integrations/orpc) is a great option.
+If you want to add a middleware for permissions [Permix](https://permix.letstri.dev/docs/quick-start) is a great option.
 
 ```bash
 pnpm add permix -D
@@ -477,54 +511,40 @@ pnpm add permix -D
 
 ### Create middleware
 
-A simple middleware with two different types of defining permissions.
+Define all permissions at the top of the file. Actions that depend on data (like `view`) get a `type`, which is the data you can pass to the check function.
 
-`post` can be checked with data within the middleware
-
-`postWithData` can be checked with data that gets passed in to the check function (see usage in next section).
-
-dataType can also be marked as required [like this](https://permix.letstri.dev/docs/guide/setup#required) inside createPermix
+The middleware creates a new Permix instance for the current user and adds it to the context. If you pass it a permission, it also checks it and throws a `FORBIDDEN` error if the user doesn't have it.
 
 {% filename name="src/lib/server/orpc/middleware/permix.ts" %}
 
 ```ts
-import { createPermix } from "permix/orpc";
-import { orpc, type BaseContext } from "../base";
+import { ORPCError } from "@orpc/server";
+import { createPermix, type RulesPaths } from "permix";
+import { base } from "../base.ts";
 
-export const postPermix = createPermix<{
-  post: {
-    action: "create" | "delete" | "view";
-  };
-  postWithData: {
-    dataType: { public: boolean };
-    action: "create" | "delete" | "view";
-  };
-}>();
+type Permissions = {
+  post: ["create", "delete", { name: "view"; type: { public: boolean } }];
+};
 
-export const postGate = orpc
-  .$context<BaseContext>()
-  .middleware(async ({ next, context }) => {
+type Permission = RulesPaths<Permissions>;
+
+export const postGate = (permission?: Permission) =>
+  base.middleware(async ({ next }) => {
     const user = { role: "ADMIN" }; // get user using context.event
 
-    const p = postPermix.setup({
+    const permix = createPermix<Permissions>({
       post: {
         create: true,
-        view: true,
         delete: user.role === "ADMIN",
-      },
-      postWithData: {
-        create: true,
         view: (post) => post?.public || user.role === "ADMIN",
-        delete: user.role === "ADMIN",
       },
     });
 
-    return next({
-      context: {
-        ...context,
-        permix: p,
-      },
-    });
+    if (permission && !permix.check((can) => can(permission))) {
+      throw new ORPCError("FORBIDDEN");
+    }
+
+    return next({ context: { permix } });
   });
 ```
 
@@ -534,28 +554,30 @@ export const postGate = orpc
 
 You can use the middleware in your router like this:
 
-`postWithData` fill return false if it gets called without a post object
-
 {% filename name="src/lib/server/orpc/router.ts" %}
 
 ```ts
-import { base } from "./base";
-import { postGate, postPermix } from "./middleware/permix";
+import { ORPCError } from "@orpc/server";
+import { base } from "./base.ts";
+import { postGate } from "./middleware/permix.ts";
 
 export const router = {
-  post: base
-    .use(postGate)
-    .use(postPermix.checkMiddleware("post", "view"))
-    .handler(async () => {
-      // do something
-    }),
-  postWithData: base.use(postGate).handler(async ({ context, errors }) => {
+  // only runs if the user is allowed to create posts
+  createPost: base.use(postGate("post.create")).handler(({ context }) => {
+    // context.permix is available here for further checks
+    return { canDelete: context.permix.check("post.delete") };
+  }),
+  // check with data inside the handler
+  viewPost: base.use(postGate()).handler(({ context }) => {
     const post = { public: false }; // get post from db
-    if (!context.permix.check("postWithData", "view", post))
-      throw errors.NOT_AUTHORIZED();
-    // do something
+    if (!context.permix.check("post.view", post)) {
+      throw new ORPCError("FORBIDDEN");
+    }
+    return post;
   }),
 };
 ```
 
 {% /filename %}
+
+The middleware runs before the post is loaded, so `postGate("post.view")` checks without any data and only passes for admins in this example. Use `postGate()` and check inside the handler if a permission depends on data.
