@@ -34,6 +34,14 @@
   let editUrl = $derived(`${GITHUB_EDIT_URL}/${slug}/+page.markdoc`);
   let favorited = $derived(favorites.current.includes(slug));
   let outdated = $derived(isOlderThanOneYear(updatedAt));
+  // Only use the date part so the server and browser time zones can't change the month
+  let updatedLabel = $derived(
+    new Date(updatedAt.slice(0, 10)).toLocaleDateString("en-US", {
+      month: "long",
+      year: "numeric",
+      timeZone: "UTC",
+    }),
+  );
 
   function isOlderThanOneYear(date: string) {
     const updatedDate = new Date(date);
@@ -148,34 +156,6 @@
   <article
     class="md:max-w-2xl xl:max-w-4xl mx-auto p-4 lg:border-r lg:border-zinc-800 w-full"
   >
-    {#if outdated}
-      <div
-        role="alert"
-        class="border-2 mb-4 rounded-sm border-amber-600 bg-amber-600/10 p-2 flex gap-2 text-white tracking-wide items-center"
-      >
-        <svg
-          xmlns="http://www.w3.org/2000/svg"
-          width="24"
-          height="24"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="2"
-          stroke-linecap="round"
-          stroke-linejoin="round"
-          class="stroke-amber-600 h-8"
-          ><circle cx="12" cy="12" r="10" /><path d="M12 16v-4" /><path
-            d="M12 8h.01"
-          /></svg
-        >
-
-        <div class="flex-1">
-          This post has not been updated in over a year and may no longer
-          reflect current best practices.
-        </div>
-      </div>
-    {/if}
-
     <div class="flex gap-2 flex-wrap items-center justify-between">
       <div class="flex gap-2 flex-wrap">
         {#each tags as tag (tag)}
@@ -290,6 +270,27 @@
     >
       {description}
     </p>
+
+    {#if outdated}
+      <p class="mt-3 flex items-start gap-1.5 text-sm text-zinc-400">
+        <svg
+          xmlns="http://www.w3.org/2000/svg"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          class="mt-0.5 size-4 shrink-0 text-amber-500"
+          aria-hidden="true"
+          ><circle cx="12" cy="12" r="10" /><path d="M12 6v6l4 2" /></svg
+        >
+        <span>
+          <span class="text-amber-500">Last updated {updatedLabel}</span>, may
+          no longer reflect current best practices
+        </span>
+      </p>
+    {/if}
 
     <div
       bind:this={article}
