@@ -358,10 +358,17 @@ To use it, add it to your server side client:
 ```ts
 import { handleZodError } from "#lib/server/orpc/interceptors/zodErrorHandler.ts";
 import { createRouterClient, onError } from "@orpc/server";
+// other imports stay the same
 
-event.locals.orpc = createRouterClient(router, {
-  interceptors: [onError(handleZodError)],
-});
+export const handle: Handle = async ({ event, resolve }) => {
+  event.locals.orpc = createRouterClient(router, {
+    interceptors: [onError(handleZodError)],
+  });
+
+  return resolve(event);
+};
+
+// handleError stays the same
 ```
 
 {% /filename %}
@@ -373,11 +380,14 @@ event.locals.orpc = createRouterClient(router, {
 ```ts
 import { handleZodError } from "#lib/server/orpc/interceptors/zodErrorHandler.ts";
 import { onError } from "@orpc/server";
+// other imports stay the same
 
 const handler = new RPCHandler(router, {
   errorStatuses,
   clientInterceptors: [onError(handleZodError)],
 });
+
+// handle and the exports stay the same
 ```
 
 {% /filename %}
